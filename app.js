@@ -21,6 +21,15 @@ function renderList(){
  const list=WEAPONS.filter(w=>(category==='all'||w.category===category)&&(!favoritesOnly||state.favorites.includes(w.id))&&`${w.name} ${w.category} ${w.id}`.toLowerCase().includes(q));
  $('weaponList').innerHTML=CATEGORIES.map(cat=>{const group=list.filter(w=>w.category===cat);return group.length?`<div class="group-label">${cat} <span> / ${group.length}</span></div>${group.map(w=>`<button class="weapon-item" data-weapon="${w.id}" aria-current="${state.selected===w.id}" aria-label="${w.name}, ${completed(state,w)} of 5 trials complete"><span>${state.favorites.includes(w.id)?'★ ':''}${w.name}<span class="mini-dots" aria-hidden="true">${w.trials.map(t=>countFor(state,w.id,t)===t.target?'<b>◆</b>':'◆').join('')}</span></span><small>${completed(state,w)}/5 ${mastered(state,w)?'✓':''}</small></button>`).join('')}`:'';}).join('')||'<p class="empty">No matching weapons.<br>Try another search or category.</p>';
 }
+// Counter edits only change badges, not the roster. Keep nodes and focus intact.
+function refreshWeaponBadges(){
+ $('weaponList').querySelectorAll('[data-weapon]').forEach(button=>{
+  const w=BY_ID[button.dataset.weapon],done=completed(state,w);
+  button.setAttribute('aria-label',`${w.name}, ${done} of 5 trials complete`);
+  button.querySelector('small').textContent=`${done}/5 ${mastered(state,w)?'✓':''}`;
+  button.querySelector('.mini-dots').innerHTML=w.trials.map(t=>countFor(state,w.id,t)===t.target?'<b>◆</b>':'◆').join('');
+ });
+}
 function renderStats(){const t=totals(state);$('totalTrials').innerHTML=`${t.trials}<span>/145</span>`;$('totalMasters').innerHTML=`${t.mastered}<span>/29</span>`;$('totalStarted').textContent=t.started;}
 function trialHTML(w,t,index){const n=countFor(state,w.id,t),done=n===t.target;return `<article class="trial-card ${done?'done':''}" id="card-${t.id}" ${hideCompleted&&done?'hidden':''}><div class="trial-icon">${icon(t.icon)}</div><div class="trial-body"><div class="trial-top"><h3 id="name-${t.id}">${t.name}</h3><small id="status-${t.id}">${done?'✓ COMPLETE':`TRIAL 0${index+1}`}</small></div><p class="condition">${t.condition} with the ${w.name}.</p><div class="progress-meta"><strong id="count-${t.id}">${fmt(n)} <span>/ ${fmt(t.target)}</span></strong><span id="remaining-${t.id}">${done?'Completed':fmt(t.target-n)+' left'}</span></div><div class="bar" id="bar-${t.id}" role="progressbar" aria-labelledby="name-${t.id}" aria-valuemin="0" aria-valuemax="${t.target}" aria-valuenow="${n}"><span style="width:${n/t.target*100}%"></span></div><p class="reward">◇ REWARD &nbsp; ${t.reward}</p></div><div class="counter"><label class="sr-only" for="input-${t.id}">${t.name} progress</label><input id="input-${t.id}" data-count="${t.id}" type="number" inputmode="numeric" min="0" max="${t.target}" step="1" value="${n}"><div class="steps">${[1,5,10].map(step=>`<button data-trial="${t.id}" data-delta="${step}" aria-label="Add ${step} to ${t.name}" ${done?'disabled':''}>+${step}</button>`).join('')}</div><div class="steps negative">${[1,5,10].map(step=>`<button data-trial="${t.id}" data-delta="-${step}" aria-label="Subtract ${step} from ${t.name}" ${n===0?'disabled':''}>−${step}</button>`).join('')}</div></div></article>`;}
 function renderWeapon(){
@@ -73,7 +82,7 @@ function updateProgress(editingId=null,refreshList=true){
  const c=completed(state,w),level=recordFor(state,w.id).level;
  $('completedCount').textContent=`${c} / 5`;$('trialPercent').textContent=`${Math.floor(progress(state,w)*100)}%`;$('weaponReward').textContent=c===5?'✓ Trials complete':`${c} / 5 trials complete`;$('globalReward').textContent=`${totals(state).mastered} / 29 weapons mastered`;
  $('levelRemaining').textContent=level===null?'Add your level to track level 100':level>=100?'Level 100 reached':`${100-level} levels to level 100`;
- $('allComplete').hidden=!(hideCompleted&&c===5);renderStats();if(refreshList)renderList();updateEstimate();
+ $('allComplete').hidden=!(hideCompleted&&c===5);renderStats();if(refreshList)refreshWeaponBadges();updateEstimate();
 }
 function updateEstimate(){if(!$('planTrial'))return;const w=BY_ID[state.selected],t=w.trials.find(t=>t.id===$('planTrial').value),remaining=t.target-countFor(state,w.id,t);const e=estimate(remaining,Number($('planRate').value),Number($('planMinutes').value));$('estimate').textContent=remaining===0?'This trial is complete. Choose another milestone.':e?`About ${fmt(e.matches)} matches · ${e.hours.toLocaleString('en-US',{maximumFractionDigits:1})} hours to finish`:'Enter positive averages to estimate your next milestone.';}
 function render(){renderStats();renderList();renderWeapon();$('undo').disabled=!history.length;}

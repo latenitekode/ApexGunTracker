@@ -1,0 +1,6 @@
+.openai/
+node_modules/
+_site/
+*.log
+
+dist/

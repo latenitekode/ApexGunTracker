@@ -62,18 +62,18 @@ function wireNumber(input,isValid,apply,current){
  });
  input.addEventListener('blur',()=>{
   if(!isValid(input.value))notify('Use a valid whole number. The last valid value was kept.');
-  input.value=current();hasSnapshot=false;updateProgress();
+  input.value=current();hasSnapshot=false;updateProgress(null,false);
  });
 }
 // Update existing counter nodes instead of replacing them: keeps keyboard focus,
 // supports rapid repeated clicks, and avoids losing a click after editing an input.
-function updateProgress(editingId=null){
+function updateProgress(editingId=null,refreshList=true){
  const w=BY_ID[state.selected];
  w.trials.forEach((t,i)=>{const n=countFor(state,w.id,t),done=n===t.target,card=$('card-'+t.id);card.classList.toggle('done',done);card.hidden=hideCompleted&&done&&editingId!=='input-'+t.id;if(editingId!=='input-'+t.id)$('input-'+t.id).value=n;$('count-'+t.id).innerHTML=`${fmt(n)} <span>/ ${fmt(t.target)}</span>`;$('remaining-'+t.id).textContent=done?'Completed':fmt(t.target-n)+' left';$('status-'+t.id).textContent=done?'✓ COMPLETE':`TRIAL 0${i+1}`;$('bar-'+t.id).setAttribute('aria-valuenow',n);$('bar-'+t.id).firstElementChild.style.width=n/t.target*100+'%';card.querySelectorAll('[data-delta]').forEach(b=>b.disabled=Number(b.dataset.delta)>0?done:n===0);});
  const c=completed(state,w),level=recordFor(state,w.id).level;
  $('completedCount').textContent=`${c} / 5`;$('trialPercent').textContent=`${Math.floor(progress(state,w)*100)}%`;$('weaponReward').textContent=c===5?'✓ Trials complete':`${c} / 5 trials complete`;$('globalReward').textContent=`${totals(state).mastered} / 29 weapons mastered`;
  $('levelRemaining').textContent=level===null?'Add your level to track level 100':level>=100?'Level 100 reached':`${100-level} levels to level 100`;
- $('allComplete').hidden=!(hideCompleted&&c===5);renderStats();renderList();updateEstimate();
+ $('allComplete').hidden=!(hideCompleted&&c===5);renderStats();if(refreshList)renderList();updateEstimate();
 }
 function updateEstimate(){if(!$('planTrial'))return;const w=BY_ID[state.selected],t=w.trials.find(t=>t.id===$('planTrial').value),remaining=t.target-countFor(state,w.id,t);const e=estimate(remaining,Number($('planRate').value),Number($('planMinutes').value));$('estimate').textContent=remaining===0?'This trial is complete. Choose another milestone.':e?`About ${fmt(e.matches)} matches · ${e.hours.toLocaleString('en-US',{maximumFractionDigits:1})} hours to finish`:'Enter positive averages to estimate your next milestone.';}
 function render(){renderStats();renderList();renderWeapon();$('undo').disabled=!history.length;}

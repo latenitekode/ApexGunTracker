@@ -25,12 +25,12 @@ export function setLevel(state,id,value){
 export function validateState(input){
   if(!input||input.schema!==1||!input.weapons||typeof input.weapons!=='object'||Array.isArray(input.weapons)) throw new Error('This is not an ApexGunTracker v1 backup.');
   const out=blankState();
-  if(input.selected!==undefined&&!BY_ID[input.selected]) throw new Error('Unknown selected weapon.');
+  if(input.selected!==undefined&&!Object.hasOwn(BY_ID,input.selected)) throw new Error('Unknown selected weapon.');
   out.selected=input.selected||'spitfire';
-  if(input.favorites!==undefined&&(!Array.isArray(input.favorites)||input.favorites.some(id=>!BY_ID[id]))) throw new Error('Invalid favorites.');
+  if(input.favorites!==undefined&&(!Array.isArray(input.favorites)||input.favorites.some(id=>!Object.hasOwn(BY_ID,id)))) throw new Error('Invalid favorites.');
   out.favorites=[...new Set(input.favorites||[])];
   for(const [id,r] of Object.entries(input.weapons)){
-    if(!BY_ID[id]||!r||typeof r!=='object'||!r.counts||typeof r.counts!=='object'||Array.isArray(r.counts)) throw new Error('Invalid weapon record.');
+    if(!Object.hasOwn(BY_ID,id)||!r||typeof r!=='object'||!r.counts||typeof r.counts!=='object'||Array.isArray(r.counts)) throw new Error('Invalid weapon record.');
     if(r.level!==null&&(!Number.isSafeInteger(r.level)||r.level<1||r.level>100000)) throw new Error('Invalid weapon level.');
     const counts={};
     for(const [key,n] of Object.entries(r.counts)){
